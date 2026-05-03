@@ -1,0 +1,370 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --hourglass-green: #3D9B7F;
+  --hourglass-green-hover: #348A6F;
+  --hourglass-green-light: #F0FAF6;
+  --hourglass-black: #1A1A1A;
+  --hourglass-body: #4A4A4A;
+  --hourglass-muted: #6B7280;
+  --hourglass-bg: #FAFAFA;
+  --hourglass-card: #FFFFFF;
+  --hourglass-border: #E5E5E5;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    background-color: var(--hourglass-bg);
+    /* Hourglass-style grid — 72px squares, soft mid-gray hairlines.
+       Two-stop layered SVG so cells read clearly without feeling busy. */
+    background-image:
+      linear-gradient(to right, rgba(26, 26, 26, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(26, 26, 26, 0.05) 1px, transparent 1px);
+    background-size: 96px 96px;
+    background-position: 0 0;
+    color: var(--hourglass-body);
+    font-family: var(--font-inter), -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-feature-settings: 'cv11', 'ss01';
+  }
+
+  h1, h2, h3 {
+    color: var(--hourglass-black);
+    font-family: var(--font-display), -apple-system, BlinkMacSystemFont, sans-serif;
+    font-weight: 700;
+    letter-spacing: -0.028em;
+  }
+
+  h1 {
+    font-weight: 800;
+    letter-spacing: -0.034em;
+  }
+
+  h2 {
+    font-weight: 700;
+    letter-spacing: -0.03em;
+  }
+
+  h4, h5, h6 {
+    color: var(--hourglass-black);
+    font-weight: 600;
+    letter-spacing: -0.012em;
+  }
+
+  ::selection {
+    background-color: rgba(61, 155, 127, 0.18);
+    color: var(--hourglass-black);
+  }
+}
+
+@layer components {
+  .container-content {
+    @apply mx-auto w-full max-w-content px-6 md:px-10;
+  }
+
+  .eyebrow {
+    @apply inline-flex items-center text-eyebrow uppercase text-hourglass-green;
+  }
+
+  .crosshatch-bg {
+    background-color: var(--hourglass-bg);
+    background-image:
+      linear-gradient(to right, rgba(26, 26, 26, 0.05) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(26, 26, 26, 0.05) 1px, transparent 1px);
+    background-size: 96px 96px;
+  }
+
+  .btn-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-pill bg-hourglass-green px-6 py-3 text-[15px] font-medium text-white shadow-green-glow transition-all duration-200 hover:bg-hourglass-green-hover hover:translate-y-[-1px] active:translate-y-0 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-pill border border-hourglass-border bg-white px-6 py-3 text-[15px] font-medium text-hourglass-black transition-all duration-200 hover:border-hourglass-black/20 hover:bg-white/80;
+  }
+
+  .card-base {
+    @apply rounded-card border border-hourglass-border bg-white shadow-card transition-all duration-300;
+  }
+
+  .card-hover {
+    @apply hover:shadow-card-hover hover:-translate-y-0.5;
+  }
+
+  .stat-number {
+    @apply font-mono text-4xl md:text-5xl font-medium text-hourglass-black tabular-nums tracking-tight;
+  }
+
+  .prose-body p {
+    @apply text-hourglass-body leading-relaxed;
+  }
+
+  /* Subtle scrollbar */
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(0, 0, 0, 0.12);
+    border-radius: 8px;
+    border: 2px solid var(--hourglass-bg);
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(0, 0, 0, 0.24);
+  }
+
+  /* Chat typing indicator */
+  .typing-dot {
+    @apply inline-block w-1.5 h-1.5 rounded-full bg-hourglass-muted;
+    animation: typingBounce 1.4s infinite ease-in-out both;
+  }
+  .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+  .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+
+  @keyframes typingBounce {
+    0%, 80%, 100% { transform: scale(0.6); opacity: 0.4; }
+    40% { transform: scale(1); opacity: 1; }
+  }
+
+  /* Counter / number reveal */
+  .counter-shimmer {
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(61, 155, 127, 0.08) 50%,
+      transparent 100%
+    );
+    background-size: 200% 100%;
+    animation: shimmer 1.6s linear infinite;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .text-pretty {
+    text-wrap: pretty;
+  }
+
+  .gradient-mask-b {
+    mask-image: linear-gradient(to bottom, black 60%, transparent 100%);
+  }
+}
+
+/* =========================================================================
+   Print styles — applied when the user runs Print or Save as PDF.
+   The goal is a clean, legible, branded document with no UI chrome,
+   honest page breaks, and full colour fidelity for the green accents.
+   ========================================================================= */
+@media print {
+  /* Force colours through to printed output */
+  *,
+  *::before,
+  *::after {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    color-adjust: exact !important;
+  }
+
+  /* Generous A4 margins and clean default font scale */
+  @page {
+    size: A4;
+    margin: 14mm 14mm 16mm 14mm;
+  }
+
+  /* Strip page backgrounds entirely */
+  html,
+  body,
+  .crosshatch-bg,
+  [class*="crosshatch"] {
+    background-color: #ffffff !important;
+    background-image: none !important;
+  }
+
+  /* Hide ALL UI chrome that doesn't belong on paper */
+  .print\:hidden,
+  header[class*="sticky"],
+  header[class*="fixed"],
+  nav[class*="sticky"],
+  /* Ambient blurred orbs and pulse pips */
+  [aria-hidden="true"][class*="fixed"],
+  [aria-hidden="true"][class*="absolute"][class*="blur-3xl"],
+  [aria-hidden="true"][class*="absolute"][class*="blur-2xl"],
+  [aria-hidden="true"][class*="ping"],
+  .animate-ping,
+  .animate-pulse-soft,
+  /* Sticky audit nav at top of report page */
+  .sticky,
+  [class*="backdrop-blur"] {
+    display: none !important;
+    animation: none !important;
+    visibility: hidden !important;
+  }
+
+  /* Strip shadows */
+  *[class*="shadow"] {
+    box-shadow: none !important;
+  }
+
+  /* Card borders — softened on paper */
+  [class*="rounded-card"],
+  [class*="rounded-2xl"],
+  [class*="rounded-xl"],
+  [class*="rounded-lg"] {
+    border-color: #cccccc !important;
+  }
+
+  /* ----- PAGE BREAK STRATEGY -----
+     The report has roughly nine top-level sections inside <main>. Treat each
+     direct child of <main> as its own page so the printed output mirrors the
+     structure of the branded PDF. Cards and tables never split. */
+
+  main > * {
+    page-break-before: always !important;
+    break-before: page !important;
+    page-break-inside: auto;
+  }
+
+  /* The first section (ReportHeader) should NOT force a break before it */
+  main > *:first-child,
+  main > header:first-of-type {
+    page-break-before: auto !important;
+    break-before: auto !important;
+  }
+
+  /* Cards, tables, list rows — never split */
+  [class*="rounded-card"],
+  [class*="rounded-2xl"],
+  [class*="rounded-xl"],
+  article,
+  li {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  /* Headings stick to their following content */
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    page-break-after: avoid !important;
+    break-after: avoid-page !important;
+  }
+
+  /* Tables: header row repeats on each page; rows don't split */
+  table {
+    page-break-inside: auto;
+    break-inside: auto;
+  }
+  thead {
+    display: table-header-group;
+  }
+  tr {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  /* Optional explicit hint — components can opt in via data attribute */
+  [data-print-page-break="before"] {
+    page-break-before: always !important;
+    break-before: page !important;
+  }
+  [data-print-no-break] {
+    page-break-inside: avoid !important;
+    break-inside: avoid !important;
+  }
+
+  /* ----- LAYOUT TUNING ----- */
+
+  .container-content {
+    max-width: 100% !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  /* Section vertical padding is too large on paper; collapse hard */
+  .py-section,
+  .py-section-lg,
+  [class*="py-section"],
+  [class*="pt-section"],
+  [class*="pb-section"] {
+    padding-top: 0.5rem !important;
+    padding-bottom: 0.5rem !important;
+  }
+
+  /* Charts — Recharts SVGs render fine but force them to fit the page */
+  .recharts-wrapper,
+  .recharts-surface {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  /* ----- TYPOGRAPHY ----- */
+
+  h1 {
+    font-size: 26pt !important;
+    line-height: 1.08 !important;
+  }
+  h2 {
+    font-size: 17pt !important;
+    line-height: 1.15 !important;
+    margin-top: 8pt !important;
+  }
+  h3 {
+    font-size: 13pt !important;
+    line-height: 1.2 !important;
+  }
+  h4 {
+    font-size: 11pt !important;
+    line-height: 1.25 !important;
+  }
+  body,
+  p,
+  li,
+  td,
+  th,
+  span,
+  div {
+    font-size: 10pt !important;
+    line-height: 1.4 !important;
+  }
+  .font-mono,
+  [class*="font-mono"] {
+    font-size: 9pt !important;
+  }
+
+  [class*="eyebrow"],
+  [class*="text-eyebrow"] {
+    font-size: 7.5pt !important;
+    letter-spacing: 0.14em !important;
+    margin-bottom: 6pt !important;
+  }
+
+  a {
+    color: var(--hourglass-green) !important;
+    text-decoration: none !important;
+  }
+
+  /* Avoid rendering the on-screen big number stat tiles overgrown on paper */
+  .stat-number,
+  [class*="text-display-xl"],
+  [class*="text-display-lg"],
+  [class*="text-display-md"] {
+    font-size: 22pt !important;
+    line-height: 1.05 !important;
+  }
+}

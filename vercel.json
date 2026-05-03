@@ -1,0 +1,22 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "regions": ["syd1"],
+  "functions": {
+    "src/app/api/interview/stream/route.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/audit/[auditId]/report/route.ts": {
+      "maxDuration": 90
+    },
+    "src/app/api/analyze/route.ts": {
+      "maxDuration": 60
+    },
+    "src/app/api/interview/message/route.ts": {
+      "maxDuration": 30
+    },
+    "src/app/api/interview/start/route.ts": {
+      "maxDuration": 30
+    }
+  }
+}
