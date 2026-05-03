@@ -65,7 +65,6 @@ const COLORS = {
 // pulling Plus Jakarta Sans from Google Fonts but those CDN URLs are
 // version-stamped and disappear, breaking the export.
 const FONT_FAMILY = 'Helvetica';
-const FONT_BOLD = 'Helvetica-Bold';
 
 /**
  * Brand mark — a stylised hourglass icon, drawn as inline SVG so it scales

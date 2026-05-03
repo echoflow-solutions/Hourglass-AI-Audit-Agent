@@ -5,7 +5,7 @@
  */
 
 import { formatCurrency, formatHours, frequencyLabel } from './utils';
-import type { AuditReport, AuditWithMembers, TeamMember, Workflow } from '@/types';
+import type { AuditReport, AuditWithMembers } from '@/types';
 
 const TEAM_SIZE_LABELS: Record<string, string> = {
   '1-5': '1-5 people',

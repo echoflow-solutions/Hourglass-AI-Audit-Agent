@@ -419,7 +419,6 @@ export function ChatInterface({
         speakingTimerRef.current = null;
       }, 1100);
     },
-    // eslint-disable-next-line react-hooks/exhaustive-deps
     [audit.id, member.id, exchangeCount]
   );
 
