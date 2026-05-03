@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import { Inter, Plus_Jakarta_Sans, JetBrains_Mono } from 'next/font/google';
+import { Analytics } from '@vercel/analytics/next';
+import { SpeedInsights } from '@vercel/speed-insights/next';
 import './globals.css';
 
 // Body font — neutral, very legible at small sizes.
@@ -58,7 +60,13 @@ export default function RootLayout({
       lang="en"
       className={`${inter.variable} ${display.variable} ${mono.variable}`}
     >
-      <body className="min-h-screen antialiased">{children}</body>
+      <body className="min-h-screen antialiased">
+        {children}
+        {/* Vercel observability — kicks in once enabled in the dashboard.
+            Both packages are no-ops in dev and on non-Vercel hosts. */}
+        <Analytics />
+        <SpeedInsights />
+      </body>
     </html>
   );
 }
