@@ -354,7 +354,7 @@ To exercise the full flow end-to-end:
 
 13+ AI-powered products shipped across health-tech, ops automation, and developer tooling. Master of IT (AI specialisation). 9 ACS professional accreditations.
 
-[bernardadjei.com](https://bernardadjei.com) · [echoflowlabs.dev](https://echoflowlabs.dev) · [LinkedIn](https://www.linkedin.com/)
+[bernardadjei.com](https://bernardadjei.com) · [echoflowlabs.dev](https://echoflowlabs.dev) · [LinkedIn](https://www.linkedin.com/in/bernardadjei-yeboah/)
 
 ### Disclaimer
 
