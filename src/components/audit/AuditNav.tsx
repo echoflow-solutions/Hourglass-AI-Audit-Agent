@@ -75,20 +75,20 @@ export function AuditNav({
             >
               <Hourglass className="h-4 w-4" strokeWidth={2.2} />
             </span>
-            <span className="font-serif text-[20px] leading-none tracking-tight text-hourglass-black">
+            <span className="font-serif text-[20px] leading-[1.2] tracking-tight text-hourglass-black">
               AuditFlow
             </span>
           </Link>
           <span className="hidden sm:inline-flex items-center gap-2 min-w-0">
-            <span className="text-hourglass-border text-[14px] leading-none">/</span>
+            <span className="text-hourglass-border text-[14px] leading-[1.2]">/</span>
             <Link
               href="/audits"
-              className="text-[13.5px] leading-none font-medium text-hourglass-body transition-colors hover:text-hourglass-green"
+              className="text-[13.5px] leading-[1.2] font-medium text-hourglass-body transition-colors hover:text-hourglass-green"
             >
               Audits
             </Link>
-            <span className="text-hourglass-border text-[14px] leading-none">/</span>
-            <span className="truncate text-[14px] text-hourglass-black leading-none font-semibold">
+            <span className="text-hourglass-border text-[14px] leading-[1.2]">/</span>
+            <span className="truncate text-[14px] text-hourglass-black leading-[1.2] font-semibold">
               {companyName}
             </span>
           </span>

@@ -2,11 +2,11 @@ import Link from 'next/link';
 import { Hourglass, Info, Sparkles } from 'lucide-react';
 
 const LINKS = [
-  { label: 'GitHub', href: 'https://github.com/' },
+  { label: 'GitHub', href: 'https://github.com/echoflow-solutions/Hourglass-AI-Audit-Agent' },
   { label: 'How it works', href: '#how-it-works' },
   { label: 'Audits', href: '/audits' },
   { label: 'Try the demo', href: '/demo' },
-  { label: 'Hourglass AI', href: 'https://hourglass.ai' },
+  { label: 'Hourglass AI', href: 'https://thehourglass.ai' },
 ];
 
 const TECH = ['Next.js 16', 'Claude Opus 4.7', 'Supabase', 'Tailwind', 'Vercel'];
@@ -134,8 +134,8 @@ export function Footer() {
                   interview transcripts, workflows, patterns, and ROI figures
                   shown throughout the demo are entirely fictional. They were
                   created to illustrate what the agent does end-to-end. The
-                  hero stat block (4 team members interviewed, 12 workflows
-                  mapped, 48 hrs/wk automation potential) refers to this
+                  hero stat block (4 team members interviewed, 10 workflows
+                  mapped, 67 hrs/wk automation potential) refers to this
                   seeded demo audit. The &ldquo;13+ AI products shipped&rdquo;
                   stat refers to the builder&rsquo;s prior track record
                   outside this project.

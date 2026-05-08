@@ -21,7 +21,7 @@ import {
   scoreWorkflow,
   type ScoringFactors,
 } from './scoring';
-import { demoWorkflows } from '@/data/demo-data';
+import { demoWorkflows, DEMO_AUDIT_ID } from '@/data/demo-data';
 import type {
   Audit,
   AutomationFeasibility,
@@ -64,17 +64,26 @@ export async function extractWorkflowsFromInterviews(
 ): Promise<Workflow[]> {
   const { audit, members, messagesByMember } = args;
 
-  // If we don't have a Claude key, fall back to the curated demo dataset so
-  // the audit still produces a high-quality report.
+  // The curated demoWorkflows are tied to the seeded "Freshly Pressed" demo
+  // audit. Falling back to them for any other audit would inject a coffee
+  // roastery's workflows into a different company's report — far worse than
+  // returning empty. So we only use the demo dataset when the audit IS the
+  // demo, or as a last resort when there is genuinely no transcript at all.
+  const isDemoAudit = audit.id === DEMO_AUDIT_ID;
+
   if (!isClaudeConfigured) {
-    return demoWorkflows.map((w) => ({ ...w, audit_id: audit.id }));
+    return isDemoAudit
+      ? demoWorkflows.map((w) => ({ ...w, audit_id: audit.id }))
+      : [];
   }
 
   // Build the corpus we ship to the model. We bundle every interview into one
   // call so the model can spot cross-person workflows and avoid duplicates.
   const transcript = buildTranscriptCorpus(members, messagesByMember);
   if (!transcript.trim()) {
-    return demoWorkflows.map((w) => ({ ...w, audit_id: audit.id }));
+    return isDemoAudit
+      ? demoWorkflows.map((w) => ({ ...w, audit_id: audit.id }))
+      : [];
   }
 
   const system = `You are a senior process-improvement analyst. You have just read interviews with ${members.length} members of ${audit.company_name}${audit.industry ? ` (${audit.industry})` : ''}. Your job is to identify the most automation-worthy workflows running through this team's day-to-day.
@@ -119,18 +128,25 @@ Rules:
     const result = await claudeJSON<{ workflows: WorkflowDraft[] }>({
       system,
       messages: [{ role: 'user', content: userMessage }],
-      max_tokens: 4096,
+      // 4096 truncated mid-array on rich 2-interview transcripts
+      // (Mia + Jacob produced ~10 detailed workflows). 8192 gives Opus enough
+      // room to enumerate the full set without cutting off.
+      max_tokens: 8192,
       temperature: 0.2,
       model: CLAUDE_MODEL,
     });
     drafts = Array.isArray(result.workflows) ? result.workflows : [];
   } catch (err) {
     console.error('[workflow-mapper] Claude extraction failed:', err);
-    return demoWorkflows.map((w) => ({ ...w, audit_id: audit.id }));
+    return isDemoAudit
+      ? demoWorkflows.map((w) => ({ ...w, audit_id: audit.id }))
+      : [];
   }
 
   if (drafts.length === 0) {
-    return demoWorkflows.map((w) => ({ ...w, audit_id: audit.id }));
+    return isDemoAudit
+      ? demoWorkflows.map((w) => ({ ...w, audit_id: audit.id }))
+      : [];
   }
 
   // Cap to MAX_WORKFLOWS, prefer the higher-confidence ones.

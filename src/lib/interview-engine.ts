@@ -163,7 +163,8 @@ GUIDELINES:
 - Speak in plain language. Avoid jargon like "workflow automation" or "digital transformation".
 - If they give a short answer, probe gently: "Could you tell me a bit more about that?" or "What does that actually look like in practice?"
 - Aim for 8 to 12 total exchanges before moving to the closing phase.
-- In the closing, briefly summarise what you heard and ask if anything was missed.
+- BEFORE the closing phase (while "Should you begin closing?" is "no"), it's fine to use a transitional check-in like "is there anything we haven't touched on that you want me to know about?" — that gives the interviewee one last chance to add something.
+- In the CLOSING message itself (when "Should you begin closing?" is "yes"), the interview ENDS with that message. The system will not accept any further user reply. So the closing message must be DECLARATIVE: a clean summary of what you heard, followed by a sincere thank-you using their first name. Do NOT ask any rhetorical or open-ended question in the closing — no "does that capture it?", no "anything I missed?", no "anything else?". The interviewee cannot answer it. End on a warm, definitive close.
 
 TOPICS TO COVER (weave in naturally, do not ask as a checklist):
 - Daily routine and tasks
@@ -214,7 +215,7 @@ Your job is to output strict JSON of the following shape, with no commentary:
   "exchange_count": number,                  // mirror the input, do not invent
   "extracted_data": {
     "tasks": string[],                       // tasks the user explicitly described
-    "tools": string[],                       // named tools/systems eg Shopify, Xero, Gmail
+    "tools": string[],                       // named branded products only — Shopify, HubSpot, Slack, Xero, Notion etc. NOT generic concepts like "database", "spreadsheet", "email", "phone", "calendar", "CRM", "messaging app"
     "pain_points": string[],                 // verbatim or near-verbatim frustrations
     "handoffs": string[],                    // descriptions of cross-person handoffs
     "time_estimates": { "task or topic": "human readable time" },
@@ -228,6 +229,7 @@ TopicCategory must be one of: daily_tasks, tools_used, pain_points, manual_proce
 
 Rules:
 - Do NOT invent things the user did not say. Only extract what's grounded in the transcript.
+- For "tools": include ONLY named branded products. If the user says "I can't query the database" do NOT add "Database" — they're describing a generic concept, not naming a tool. Same for "spreadsheet" (only "Google Sheets"/"Excel" qualify), "email" (only "Gmail"/"Outlook" etc), "messaging app" (only "Slack"/"Teams"/"WhatsApp"), "CRM" (only "HubSpot"/"Salesforce" etc).
 - "should_close" should be true once exchange_count is at least ${CLOSE_THRESHOLD} OR most key topics are covered.
 - If the transcript is empty (no user messages yet) set next_action to "greeting".
 - Output ONLY the JSON object. No prose. No code fences.`;
@@ -329,7 +331,10 @@ function buildClosingSummary(args: {
     ? `I heard a lot of useful detail today, especially ${recapBits.join(' and ')}.`
     : 'I heard a lot of useful detail today.';
 
-  return `${firstName}, this has been incredibly helpful. ${recap} Before we wrap, is there anything we haven't touched on that you want me to know about? It could be something small that just keeps biting you, or something bigger you've been hoping someone would notice.`;
+  // Declarative — no trailing question. The interview ends with this message
+  // and the engine immediately marks the member as completed, so any rhetorical
+  // "anything else?" in here would be unanswerable from the UI.
+  return `${firstName}, this has been incredibly helpful. ${recap} I have everything I need to fold your perspective into the audit. Thanks for the time and the candour — really appreciate it.`;
 }
 
 function shortenForRecap(s: string): string {
@@ -340,14 +345,30 @@ function shortenForRecap(s: string): string {
 
 function pickFallbackQuestion(
   topics_covered: TopicCategory[],
-  exchange_count: number
+  exchange_count: number,
+  alreadyAsked: ReadonlySet<string> = new Set()
 ): (typeof FALLBACK_QUESTIONS)[number] {
-  // Try a topic we haven't covered yet
-  const uncovered = FALLBACK_QUESTIONS.find((q) => !topics_covered.includes(q.topic));
-  if (uncovered) return uncovered;
-  // Otherwise rotate by exchange count for variety
+  // 1. Prefer a question whose topic isn't covered AND whose exact text
+  //    hasn't already been asked in this conversation.
+  const uncoveredAndUnasked = FALLBACK_QUESTIONS.find(
+    (q) => !topics_covered.includes(q.topic) && !alreadyAsked.has(q.message)
+  );
+  if (uncoveredAndUnasked) return uncoveredAndUnasked;
+  // 2. Otherwise any question that hasn't been asked yet.
+  const unasked = FALLBACK_QUESTIONS.find((q) => !alreadyAsked.has(q.message));
+  if (unasked) return unasked;
+  // 3. Last resort: rotate by exchange count for at least some variety.
   const idx = exchange_count % FALLBACK_QUESTIONS.length;
   return FALLBACK_QUESTIONS[idx];
+}
+
+/**
+ * Build a Set of message texts the agent has already used. The fallback
+ * picker uses this to avoid asking the same scripted question twice when
+ * the live writer has been blipping in and out.
+ */
+function priorAgentTexts(history: InterviewMessage[]): Set<string> {
+  return new Set(history.filter((m) => m.role === 'agent').map((m) => m.content));
 }
 
 /**
@@ -366,14 +387,45 @@ function heuristicExtract(history: InterviewMessage[]): ExtractedData {
     wishes: [],
   };
 
-  const KNOWN_TOOLS = [
+  // Tool names that are also common English words. Substring match is unsafe
+  // ("Monday morning" should not match the tool "Monday"; "linear queries"
+  // should not match the tool "Linear"). We require a clear product context
+  // for these — either the `.com`/`.app` suffix, or a noun phrase that only
+  // makes sense for the product.
+  const AMBIGUOUS_TOOL_PATTERNS: Array<{ name: string; pattern: RegExp }> = [
+    {
+      name: 'Monday',
+      pattern: /\b(?:monday\.com|monday\s+(?:board|workspace|app|automation))\b/i,
+    },
+    {
+      name: 'Linear',
+      pattern: /\b(?:linear\.app|linear\s+(?:ticket|issue|board|app|workspace))\b/i,
+    },
+    {
+      name: 'Front',
+      pattern: /\b(?:front\.com|front\s+(?:app|inbox|workspace))\b/i,
+    },
+    {
+      name: 'Teams',
+      // Microsoft Teams — ambiguous with the literal English word
+      pattern: /\b(?:microsoft\s+teams|ms\s+teams|teams\s+(?:channel|chat|meeting|call))\b/i,
+    },
+    {
+      name: 'Asana',
+      // Asana is unambiguous in tech contexts but we require explicit product
+      // context to avoid matching user names or yoga references.
+      pattern: /\basana\.com|\basana\s+(?:project|task|board|workspace)\b/i,
+    },
+  ];
+
+  // Tool names that are unambiguous brand strings — safe to substring-match.
+  const UNAMBIGUOUS_TOOLS = [
     'Shopify',
     'Xero',
     'Stripe',
     'Gmail',
     'Slack',
     'Notion',
-    'Front',
     'Auspost',
     'Australia Post',
     'Recharge',
@@ -387,19 +439,25 @@ function heuristicExtract(history: InterviewMessage[]): ExtractedData {
     'Salesforce',
     'QuickBooks',
     'Zapier',
-    'Notion',
     'Airtable',
     'Trello',
-    'Asana',
-    'Monday',
     'Jira',
-    'Linear',
     'Calendly',
     'Zoom',
-    'Teams',
+    'Fathom',
   ];
 
-  const TIME_REGEX = /(\d+(?:[.,]\d+)?)\s*(?:to\s*\d+(?:[.,]\d+)?)?\s*(hours?|hrs?|minutes?|mins?|days?|weeks?)/gi;
+  // Time phrase regex. Context is derived from the substring preceding each
+  // match (rather than captured by the regex itself) because regex can't
+  // reliably look backward across already-consumed text.
+  const TIME_REGEX =
+    /(\d+(?:[.,]\d+)?)\s*(?:to\s*\d+(?:[.,]\d+)?)?\s*(hours?|hrs?|minutes?|mins?|days?|weeks?)/gi;
+  const TIME_KEY_STOPWORDS = new Set([
+    'a', 'an', 'and', 'or', 'but', 'so', 'about', 'around', 'roughly',
+    'maybe', 'like', 'just', 'me', 'us', 'them', 'is', 'was', 'are', 'were',
+    'takes', 'take', 'taking', 'spent', 'spend', 'spending', 'every',
+    'each', 'of', 'on', 'in', 'for', 'to', 'the',
+  ]);
   const PAIN_KEYWORDS = [
     'frustrat',
     'painful',
@@ -450,17 +508,52 @@ function heuristicExtract(history: InterviewMessage[]): ExtractedData {
     const text = msg.content;
     const lower = text.toLowerCase();
 
-    for (const tool of KNOWN_TOOLS) {
+    for (const tool of UNAMBIGUOUS_TOOLS) {
       if (lower.includes(tool.toLowerCase()) && !data.tools.includes(tool)) {
         data.tools.push(tool);
+      }
+    }
+    for (const { name, pattern } of AMBIGUOUS_TOOL_PATTERNS) {
+      if (pattern.test(text) && !data.tools.includes(name)) {
+        data.tools.push(name);
       }
     }
 
     let m: RegExpExecArray | null;
     TIME_REGEX.lastIndex = 0;
     while ((m = TIME_REGEX.exec(text)) !== null) {
-      const phrase = m[0];
-      const key = `mention_${Object.keys(data.time_estimates).length + 1}`;
+      const phrase = `${m[1]} ${m[2]}`;
+      // Look at the run of words immediately preceding the match position so
+      // the time gets a descriptive key (e.g. "Tenant escalations" rather
+      // than "mention_3"). Drop common filler words from the trailing edge
+      // and keep up to ~6 meaningful words.
+      const before = text.slice(0, m.index).replace(/[.,;:!?]+\s*$/, '');
+      const tokens = before.split(/\s+/).filter((w) => w.length > 0);
+      // Walk back through tokens, stopping at a sentence break or stopword
+      // run, collecting up to 6 content words.
+      const collected: string[] = [];
+      for (let i = tokens.length - 1; i >= 0 && collected.length < 6; i--) {
+        const t = tokens[i];
+        if (/[.!?]$/.test(t)) break; // crossed a sentence boundary
+        collected.unshift(t);
+      }
+      // Trim leading stopwords for a cleaner key
+      while (
+        collected.length > 0 &&
+        TIME_KEY_STOPWORDS.has(collected[0].toLowerCase().replace(/[^a-z']/g, ''))
+      ) {
+        collected.shift();
+      }
+      let key = collected.join(' ').slice(0, 60).trim();
+      if (!key) {
+        key = `mention_${Object.keys(data.time_estimates).length + 1}`;
+      }
+      // Avoid clobbering an existing entry — append index if duplicate key.
+      if (data.time_estimates[key] && data.time_estimates[key] !== phrase) {
+        let idx = 2;
+        while (data.time_estimates[`${key} (${idx})`]) idx++;
+        key = `${key} (${idx})`;
+      }
       data.time_estimates[key] = phrase;
     }
 
@@ -500,6 +593,40 @@ function firstSentenceContaining(text: string, needles: string[]): string | null
     if (needles.some((n) => lower.includes(n))) return s.trim();
   }
   return text.trim().split('\n')[0] ?? null;
+}
+
+// Generic English terms the analyser sometimes returns as "tools" but which
+// aren't actually branded products (e.g. someone says "I can't query the
+// database" → Haiku may include "Database"). We strip these post-hoc as a
+// belt-and-braces complement to the explicit prompt rule.
+const GENERIC_TOOL_BLOCKLIST = new Set([
+  'database', 'db', 'spreadsheet', 'sheet', 'sheets',
+  'email', 'inbox', 'mail',
+  'phone', 'mobile', 'sms',
+  'calendar', 'document', 'doc', 'file', 'folder',
+  'crm', 'erp', 'cms',
+  'chat', 'messaging', 'messenger', 'messaging app',
+  'website', 'app', 'application', 'system', 'platform',
+  'tool', 'software', 'service',
+]);
+
+function stripGenericTools(tools: string[]): string[] {
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const raw of tools) {
+    const clean = raw.trim();
+    if (!clean) continue;
+    // Strip a parenthetical/dash qualifier so "Database (cannot query)"
+    // matches "database" in the blocklist.
+    const head = clean.split(/[\s(-]/)[0]?.toLowerCase() ?? '';
+    const wholeLower = clean.toLowerCase();
+    if (GENERIC_TOOL_BLOCKLIST.has(head)) continue;
+    if (GENERIC_TOOL_BLOCKLIST.has(wholeLower)) continue;
+    if (seen.has(wholeLower)) continue;
+    seen.add(wholeLower);
+    out.push(clean);
+  }
+  return out;
 }
 
 // ---------------------------------------------------------------------------
@@ -556,7 +683,11 @@ async function analyseConversation(
       system,
       messages,
       model: CLAUDE_MODEL_FAST,
-      max_tokens: 800,
+      // Was 800, but the structured-output target (multiple arrays of
+      // extracted items) regularly truncated mid-array on richer transcripts,
+      // forcing a fall-back to the heuristic extractor. 2000 gives plenty of
+      // headroom on Haiku without meaningful latency cost.
+      max_tokens: 2000,
       temperature: 0.2,
     });
 
@@ -573,7 +704,7 @@ async function analyseConversation(
       exchange_count: base.exchange_count,
       extracted_data: {
         tasks: state.extracted_data?.tasks ?? [],
-        tools: state.extracted_data?.tools ?? [],
+        tools: stripGenericTools(state.extracted_data?.tools ?? []),
         pain_points: state.extracted_data?.pain_points ?? [],
         handoffs: state.extracted_data?.handoffs ?? [],
         time_estimates: state.extracted_data?.time_estimates ?? {},
@@ -643,7 +774,7 @@ export async function generateAgentReply(
         topic_category: 'general',
       };
     }
-    const next = pickFallbackQuestion(state.topics_covered, state.exchange_count);
+    const next = pickFallbackQuestion(state.topics_covered, state.exchange_count, priorAgentTexts(input.history));
     return {
       message: next.message,
       exchange_count: state.exchange_count,
@@ -741,7 +872,7 @@ No em dashes inside sentences. No emojis. No bullet points. Plain conversational
     };
   } catch (err) {
     console.warn('[interview-engine] live writer failed, falling back:', err);
-    const next = pickFallbackQuestion(state.topics_covered, state.exchange_count);
+    const next = pickFallbackQuestion(state.topics_covered, state.exchange_count, priorAgentTexts(input.history));
     return {
       message: next.message,
       exchange_count: state.exchange_count,
@@ -786,7 +917,7 @@ export async function* generateAgentReplyStream(
       message_type = 'summary';
       topic_category = 'general';
     } else {
-      const next = pickFallbackQuestion(state.topics_covered, state.exchange_count);
+      const next = pickFallbackQuestion(state.topics_covered, state.exchange_count, priorAgentTexts(input.history));
       message = next.message;
       message_type = next.message_type;
       topic_category = next.topic;
@@ -865,7 +996,49 @@ No em dashes inside sentences. No emojis. No bullet points. Plain conversational
       },
     };
   } catch (err) {
-    console.warn('[interview-engine] live stream failed, fallback:', err);
+    // Streaming failed (transient API blip, empty content, network hiccup).
+    // Before giving up to the canned-fallback path, retry once with the
+    // non-streaming endpoint — that often succeeds even when streaming has
+    // issues, and Opus 4.7 results are far better than the scripted
+    // fallback questions.
+    console.warn(
+      '[interview-engine] live stream failed, attempting non-stream retry:',
+      err instanceof Error ? err.message : err
+    );
+    try {
+      const retryText = await claudeComplete({
+        system,
+        messages,
+        model: CLAUDE_MODEL,
+        max_tokens: 600,
+        temperature: isGreeting ? 0.6 : 0.75,
+      });
+      const trimmed = retryText.trim();
+      if (trimmed) {
+        // Word-by-word emit so the UI keeps streaming feel
+        for (const chunk of trimmed.split(/(\s+)/)) {
+          if (chunk) yield { delta: chunk };
+        }
+        yield {
+          __meta: {
+            exchange_count: isGreeting ? 0 : state.exchange_count,
+            topics_covered: isGreeting ? [] : state.topics_covered,
+            extracted: state.extracted_data,
+            is_closing: isClose,
+            message_type,
+            topic_category,
+          },
+        };
+        return;
+      }
+      console.warn('[interview-engine] non-stream retry returned empty text');
+    } catch (retryErr) {
+      console.warn(
+        '[interview-engine] non-stream retry also failed:',
+        retryErr instanceof Error ? retryErr.message : retryErr
+      );
+    }
+
     const fallback = isGreeting
       ? buildGreeting(input.audit, input.member)
       : isClose
@@ -876,7 +1049,7 @@ No em dashes inside sentences. No emojis. No bullet points. Plain conversational
               input.history.filter((m) => m.role === 'user').slice(-1)[0]?.content ?? null,
             extracted: state.extracted_data,
           })
-        : pickFallbackQuestion(state.topics_covered, state.exchange_count).message;
+        : pickFallbackQuestion(state.topics_covered, state.exchange_count, priorAgentTexts(input.history)).message;
     for (const chunk of fallback.split(/(\s+)/)) {
       if (chunk) yield { delta: chunk };
     }

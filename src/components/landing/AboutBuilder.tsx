@@ -28,7 +28,7 @@ const CREDENTIALS: Credential[] = [
 const LINKS = [
   { label: 'bernardadjei.com', href: 'https://bernardadjei.com' },
   { label: 'echoflowlabs.dev', href: 'https://echoflowlabs.dev' },
-  { label: 'LinkedIn', href: 'https://www.linkedin.com/' },
+  { label: 'LinkedIn', href: 'https://www.linkedin.com/in/bernardadjei-yeboah/' },
 ];
 
 export function AboutBuilder() {

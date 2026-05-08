@@ -14,7 +14,9 @@ import { Play, Clock, Hourglass, Sparkles } from 'lucide-react';
  * To swap in the real video later, change VIDEO_ID to the YouTube video ID
  * (the part after `v=` in a youtube.com URL, or after youtu.be/).
  */
-const VIDEO_ID = 'PLACEHOLDER';
+// Typed as string (rather than the literal) so the `=== 'PLACEHOLDER'`
+// fallback check below remains type-valid even when a real ID is set.
+const VIDEO_ID: string = '9xZkcLLJk5w';
 const VIDEO_TITLE = 'AuditFlow product walkthrough';
 const VIDEO_DURATION = '~3 min';
 
