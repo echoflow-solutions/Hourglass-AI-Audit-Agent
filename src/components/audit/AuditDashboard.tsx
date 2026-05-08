@@ -9,6 +9,7 @@ import { WorkflowPreview } from '@/components/audit/WorkflowPreview';
 import { LivePip } from '@/components/audit/LivePip';
 import { AuditMenuRedirect } from '@/components/audit/AuditMenuRedirect';
 import { DashboardInsights } from '@/components/audit/DashboardInsights';
+import { GenerateReportButton } from '@/components/audit/GenerateReportButton';
 import { formatRelativeTime } from '@/lib/utils';
 import { DEMO_AUDIT_ID } from '@/data/demo-data';
 import type { AuditWithMembers } from '@/types';
@@ -103,19 +104,17 @@ export function AuditDashboard({ audit, liveStatus }: AuditDashboardProps) {
               </Button>
             </Link>
           )}
-          {reportReady ? (
-            <Link href={`/audit/${audit.id}/report`}>
-              <Button showArrow>Generate Report</Button>
-            </Link>
-          ) : (
-            <Button
-              showArrow
-              disabled
-              title={`Report unlocks once at least 2 interviews are complete (${completedCount} of ${totalCount} done)`}
-            >
-              Generate Report
-            </Button>
-          )}
+          <GenerateReportButton
+            reportReady={reportReady}
+            auditId={audit.id}
+            totalCount={totalCount}
+            completedCount={completedCount}
+          />
+          {/* Note: when the report already exists (re-visit), the overlay
+              still pops on click but the navigation resolves in <1s, so the
+              animation just briefly previews and exits. That's fine — the
+              perceived UX is "looks like it's freshening" rather than a
+              dead click. */}
           {!isDemo && (
             <AuditMenuRedirect
               auditId={audit.id}

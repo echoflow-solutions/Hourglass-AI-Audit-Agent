@@ -625,6 +625,37 @@ export async function upsertPatterns(patterns: Pattern[]): Promise<void> {
   }
 }
 
+/**
+ * Wipe every workflow currently stored for an audit. Used at the top of
+ * runFullAnalysis so re-running the pipeline produces a clean replacement
+ * set instead of accumulating stale workflows alongside fresh ones.
+ */
+export async function clearWorkflowsForAudit(auditId: string): Promise<void> {
+  if (isSupabaseConfigured) {
+    const supa = getSupabaseAdmin();
+    if (!supa) return;
+    await supa.from('workflows').delete().eq('audit_id', auditId);
+    return;
+  }
+  const state = getStore().get(auditId);
+  if (state) state.workflows = [];
+}
+
+/**
+ * Wipe every pattern currently stored for an audit. Same idempotency reason
+ * as clearWorkflowsForAudit.
+ */
+export async function clearPatternsForAudit(auditId: string): Promise<void> {
+  if (isSupabaseConfigured) {
+    const supa = getSupabaseAdmin();
+    if (!supa) return;
+    await supa.from('patterns').delete().eq('audit_id', auditId);
+    return;
+  }
+  const state = getStore().get(auditId);
+  if (state) state.patterns = [];
+}
+
 export async function saveReport(report: AuditReport): Promise<void> {
   if (isSupabaseConfigured) {
     const supa = getSupabaseAdmin();

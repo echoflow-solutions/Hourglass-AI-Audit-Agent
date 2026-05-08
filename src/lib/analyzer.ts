@@ -9,7 +9,7 @@
 
 import { v4 as uuidv4 } from 'uuid';
 import { claudeJSON, isClaudeConfigured, CLAUDE_MODEL } from './claude';
-import { demoPatterns } from '@/data/demo-data';
+import { demoPatterns, DEMO_AUDIT_ID } from '@/data/demo-data';
 import type {
   Audit,
   InterviewMessage,
@@ -51,13 +51,23 @@ interface AnalyzePatternsArgs {
 export async function analyzePatterns(args: AnalyzePatternsArgs): Promise<Pattern[]> {
   const { audit, members, messagesByMember, workflows } = args;
 
+  // demoPatterns are tied to the seeded "Freshly Pressed" demo audit and
+  // their IDs are not real UUIDs. Falling back to them on a non-demo audit
+  // both pollutes the report with coffee-roastery content and trips the
+  // Supabase UUID constraint when upsertPatterns tries to persist them.
+  const isDemoAudit = audit.id === DEMO_AUDIT_ID;
+
   if (!isClaudeConfigured) {
-    return demoPatterns.map((p) => ({ ...p, audit_id: audit.id }));
+    return isDemoAudit
+      ? demoPatterns.map((p) => ({ ...p, audit_id: audit.id }))
+      : [];
   }
 
   const transcript = buildTranscriptCorpus(members, messagesByMember);
   if (!transcript.trim()) {
-    return demoPatterns.map((p) => ({ ...p, audit_id: audit.id }));
+    return isDemoAudit
+      ? demoPatterns.map((p) => ({ ...p, audit_id: audit.id }))
+      : [];
   }
 
   const workflowSummary = workflows
@@ -102,18 +112,24 @@ Rules:
     const result = await claudeJSON<{ patterns: PatternDraft[] }>({
       system,
       messages: [{ role: 'user', content: userMessage }],
-      max_tokens: 3000,
+      // 3000 was tight when 2+ interviews produce many cross-team patterns;
+      // 6000 leaves Opus room to enumerate every pattern without truncation.
+      max_tokens: 6000,
       temperature: 0.25,
       model: CLAUDE_MODEL,
     });
     drafts = Array.isArray(result.patterns) ? result.patterns : [];
   } catch (err) {
     console.error('[analyzer] Claude pattern analysis failed:', err);
-    return demoPatterns.map((p) => ({ ...p, audit_id: audit.id }));
+    return isDemoAudit
+      ? demoPatterns.map((p) => ({ ...p, audit_id: audit.id }))
+      : [];
   }
 
   if (drafts.length === 0) {
-    return demoPatterns.map((p) => ({ ...p, audit_id: audit.id }));
+    return isDemoAudit
+      ? demoPatterns.map((p) => ({ ...p, audit_id: audit.id }))
+      : [];
   }
 
   const now = new Date().toISOString();

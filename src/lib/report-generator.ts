@@ -188,7 +188,9 @@ ${topPatterns.map((p) => `- ${p.severity.toUpperCase()}: ${p.title}. ${p.descrip
     model: CLAUDE_MODEL,
     system,
     messages: [{ role: 'user', content: factsBlock }],
-    max_tokens: 1200,
+    // 1200 truncated executive summaries on rich audits — bumped to 2400 so
+    // the summary can run a few extra paragraphs without being clipped.
+    max_tokens: 2400,
     temperature: 0.55,
   });
 

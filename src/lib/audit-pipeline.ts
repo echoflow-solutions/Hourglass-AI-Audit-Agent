@@ -7,6 +7,8 @@
  */
 
 import {
+  clearPatternsForAudit,
+  clearWorkflowsForAudit,
   getAudit,
   getMessages,
   getTeamMembers,
@@ -41,6 +43,13 @@ export async function runFullAnalysis(auditId: string): Promise<FullAnalysisResu
 
   const members = await getTeamMembers(auditId);
   const messagesByMember = await collectMessages(members.map((m) => m.id));
+
+  // Clear any stale workflows / patterns from a previous (possibly failed)
+  // run. Without this the upsert-by-id operations below would simply append,
+  // accumulating duplicates across retries instead of producing a clean
+  // replacement set.
+  await clearWorkflowsForAudit(auditId);
+  await clearPatternsForAudit(auditId);
 
   // 1. Workflows
   const workflows = await extractWorkflowsFromInterviews({ audit, members, messagesByMember });
